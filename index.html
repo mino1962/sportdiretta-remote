@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SportDiretta - Telecomando Remoto</title>
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2E7D32;
+            --danger: #D32F2F;
+            --bg: #121212;
+            --card: #1E1E1E;
+            --text: #FFFFFF;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .container {
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+            text-align: center;
+        }
+        .header {
+            margin-bottom: 30px;
+        }
+        .status {
+            font-size: 12px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: #333;
+            margin-top: 10px;
+            display: inline-block;
+        }
+        .status.connected { color: #4CAF50; }
+        .status.disconnected { color: #F44336; }
+
+        .team-block {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+        .team-name {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #AAA;
+        }
+        .controls {
+            display: flex;
+            justify-content: space-around;
+            gap: 15px;
+        }
+        button {
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            padding: 20px;
+            width: 80px;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        button:active { transform: scale(0.9); }
+        .btn-plus { background-color: var(--primary); }
+        .btn-minus { background-color: #444; }
+        .btn-reset { background-color: var(--danger); width: 100%; margin-top: 20px; padding: 15px; font-size: 16px; }
+        .btn-period { background-color: #1976D2; width: 100%; margin-top: 10px; padding: 15px; font-size: 16px; }
+
+        .id-badge {
+            font-family: monospace;
+            background: #333;
+            padding: 5px 10px;
+            border-radius: 4px;
+            color: #00FF00;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 style="margin:0; font-size: 24px;">SportDiretta</h1>
+            <div id="status" class="status disconnected">Connessione...</div>
+            <div style="margin-top: 10px; font-size: 14px;">Canale: <span id="remoteId" class="id-badge">----</span></div>
+        </div>
+
+        <div class="team-block">
+            <div class="team-name">CASA</div>
+            <div class="controls">
+                <button class="btn-minus" onclick="send('home-')">−</button>
+                <button class="btn-plus" onclick="send('home+')">+</button>
+            </div>
+        </div>
+
+        <div class="team-block">
+            <div class="team-name">OSPITI</div>
+            <div class="controls">
+                <button class="btn-minus" onclick="send('away-')">−</button>
+                <button class="btn-plus" onclick="send('away+')">+</button>
+            </div>
+        </div>
+
+        <button class="btn-period" onclick="send('period')">PROSSIMO TEMPO</button>
+        <button class="btn-reset" onclick="confirmReset()">RESET PARTITA</button>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const remoteId = urlParams.get('id');
+        document.getElementById('remoteId').innerText = remoteId || 'NON VALIDO';
+
+        if (!remoteId) {
+            alert("Errore: ID telecomando non trovato nell'URL.");
+        }
+
+        const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+        const topic = `SportDiretta/remote/${remoteId}`;
+
+        client.on('connect', () => {
+            console.log('Connesso al broker MQTT');
+            document.getElementById('status').innerText = 'TELECOMANDO ATTIVO';
+            document.getElementById('status').className = 'status connected';
+        });
+
+        client.on('error', (err) => {
+            console.error('Errore MQTT:', err);
+            document.getElementById('status').innerText = 'ERRORE CONNESSIONE';
+            document.getElementById('status').className = 'status disconnected';
+        });
+
+        function send(cmd) {
+            if (client.connected) {
+                client.publish(topic, cmd);
+                // Vibrazione tattile se supportata
+                if (navigator.vibrate) navigator.vibrate(50);
+            } else {
+                alert("Riconnessione in corso...");
+            }
+        }
+
+        function confirmReset() {
+            if (confirm("Sei sicuro di voler azzerare il punteggio e il tempo?")) {
+                send('reset');
+            }
+        }
+    </script>
+</body>
+</html>
