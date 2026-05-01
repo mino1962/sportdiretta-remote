@@ -22,42 +22,100 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            height: 100vh;
-            overflow: hidden;
+            justify-content: flex-start;
+            min-height: 100vh;
+            padding-top: 20px;
         }
         .container {
             width: 100%;
             max-width: 400px;
             padding: 20px;
             text-align: center;
+            box-sizing: border-box;
         }
         .header {
-            margin-bottom: 30px;
+            margin-bottom: 15px;
         }
         .status {
-            font-size: 12px;
+            font-size: 11px;
             padding: 4px 12px;
             border-radius: 20px;
             background: #333;
-            margin-top: 10px;
+            margin-top: 8px;
             display: inline-block;
         }
         .status.connected { color: #4CAF50; }
         .status.disconnected { color: #F44336; }
 
+        /* Tabellone Real-Time */
+        .live-scoreboard {
+            background: #000;
+            border: 1px solid #444;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 15px rgba(0,255,0,0.1);
+        }
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+        }
+        .score-team {
+            font-size: 14px;
+            color: #AAA;
+            width: 35%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .score-numbers {
+            font-size: 32px;
+            color: #FFF;
+            width: 30%;
+        }
+        .live-timer {
+            color: #FFEB3B;
+            font-size: 24px;
+            font-family: monospace;
+            margin-top: 8px;
+            font-weight: bold;
+        }
+        .current-period {
+            color: #888;
+            font-size: 12px;
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+
+        /* Comandi Timer */
+        .timer-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .btn-timer {
+            flex: 1;
+            padding: 15px !important;
+            font-size: 16px !important;
+            width: auto !important;
+        }
+        .btn-timer-stop { background-color: #f44336; }
+        .btn-timer-start { background-color: #4CAF50; }
+
         .team-block {
             background: var(--card);
             border-radius: 16px;
             padding: 20px;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.5);
         }
         .team-name {
-            font-size: 18px;
+            font-size: 15px;
             font-weight: bold;
             margin-bottom: 15px;
-            color: #AAA;
+            color: #888;
         }
         .controls {
             display: flex;
@@ -68,9 +126,9 @@
             border: none;
             border-radius: 12px;
             color: white;
-            font-size: 24px;
+            font-size: 22px;
             font-weight: bold;
-            padding: 20px;
+            padding: 15px;
             width: 80px;
             cursor: pointer;
             transition: transform 0.1s, background 0.2s;
@@ -79,8 +137,8 @@
         button:active { transform: scale(0.9); }
         .btn-plus { background-color: var(--primary); }
         .btn-minus { background-color: #444; }
-        .btn-reset { background-color: var(--danger); width: 100%; margin-top: 20px; padding: 15px; font-size: 16px; }
-        .btn-period { background-color: #1976D2; width: 100%; margin-top: 10px; padding: 15px; font-size: 16px; }
+        .btn-reset { background-color: var(--danger); width: 100%; margin-top: 15px; padding: 12px; font-size: 15px; }
+        .btn-period { background-color: #1976D2; width: 100%; margin-top: 10px; padding: 12px; font-size: 15px; }
 
         .id-badge {
             font-family: monospace;
@@ -94,13 +152,32 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1 style="margin:0; font-size: 24px;">SportDiretta</h1>
+            <h1 style="margin:0; font-size: 22px;">SportDiretta</h1>
             <div id="status" class="status disconnected">Connessione...</div>
-            <div style="margin-top: 10px; font-size: 14px;">Canale: <span id="remoteId" class="id-badge">----</span></div>
+            <div style="margin-top: 10px; font-size: 13px;">Canale: <span id="remoteId" class="id-badge">----</span></div>
+        </div>
+
+        <!-- TABELLONE REAL TIME -->
+        <div class="live-scoreboard">
+            <div class="score-row">
+                <div id="webHomeName" class="score-team" style="text-align: right;">CASA</div>
+                <div class="score-numbers">
+                    <span id="webHomeScore">0</span>-<span id="webAwayScore">0</span>
+                </div>
+                <div id="webAwayName" class="score-team" style="text-align: left;">OSPITI</div>
+            </div>
+            <div id="webTimer" class="live-timer">00:00</div>
+            <div id="webPeriod" class="current-period">--</div>
+        </div>
+
+        <!-- CONTROLLO TIMER -->
+        <div class="timer-controls">
+            <button id="btnWebTimer" class="btn-timer btn-timer-start" onclick="send('timer_toggle')">START TEMPO</button>
+            <button class="btn-timer" style="background:#444" onclick="confirmTimerReset()">RESET</button>
         </div>
 
         <div class="team-block">
-            <div class="team-name">CASA</div>
+            <div class="team-name">PUNTI CASA</div>
             <div class="controls">
                 <button class="btn-minus" onclick="send('home-')">−</button>
                 <button class="btn-plus" onclick="send('home+')">+</button>
@@ -108,7 +185,7 @@
         </div>
 
         <div class="team-block">
-            <div class="team-name">OSPITI</div>
+            <div class="team-name">PUNTI OSPITI</div>
             <div class="controls">
                 <button class="btn-minus" onclick="send('away-')">−</button>
                 <button class="btn-plus" onclick="send('away+')">+</button>
@@ -124,39 +201,48 @@
         const remoteId = urlParams.get('id');
         document.getElementById('remoteId').innerText = remoteId || 'NON VALIDO';
 
-        if (!remoteId) {
-            alert("Errore: ID telecomando non trovato nell'URL.");
-        }
-
         const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
-        const topic = `SportDiretta/remote/${remoteId}`;
+        const cmdTopic = `SportDiretta/remote/${remoteId}`;
+        const stateTopic = `SportDiretta/state/${remoteId}`;
 
         client.on('connect', () => {
-            console.log('Connesso al broker MQTT');
-            document.getElementById('status').innerText = 'TELECOMANDO ATTIVO';
+            console.log('Connesso');
+            document.getElementById('status').innerText = 'SINCRONIZZATO';
             document.getElementById('status').className = 'status connected';
+            client.subscribe(stateTopic);
         });
 
-        client.on('error', (err) => {
-            console.error('Errore MQTT:', err);
-            document.getElementById('status').innerText = 'ERRORE CONNESSIONE';
-            document.getElementById('status').className = 'status disconnected';
+        client.on('message', (topic, message) => {
+            if (topic === stateTopic) {
+                const parts = message.toString().split('|');
+                if (parts[0] === 'STATE') {
+                    document.getElementById('webHomeName').innerText = parts[1];
+                    document.getElementById('webHomeScore').innerText = parts[2];
+                    document.getElementById('webAwayName').innerText = parts[3];
+                    document.getElementById('webAwayScore').innerText = parts[4];
+                    document.getElementById('webPeriod').innerText = parts[5];
+                    document.getElementById('webTimer').innerText = parts[6];
+                    
+                    const isRunning = parts[7] === 'RUN';
+                    const btn = document.getElementById('btnWebTimer');
+                    btn.innerText = isRunning ? 'STOP TEMPO' : 'START TEMPO';
+                    btn.className = isRunning ? 'btn-timer btn-timer-stop' : 'btn-timer btn-timer-start';
+                }
+            }
         });
 
         function send(cmd) {
             if (client.connected) {
-                client.publish(topic, cmd);
-                // Vibrazione tattile se supportata
+                client.publish(cmdTopic, cmd);
                 if (navigator.vibrate) navigator.vibrate(50);
-            } else {
-                alert("Riconnessione in corso...");
             }
         }
 
         function confirmReset() {
-            if (confirm("Sei sicuro di voler azzerare il punteggio e il tempo?")) {
-                send('reset');
-            }
+            if (confirm("Azzerare punteggio e tempo?")) send('reset');
+        }
+        function confirmTimerReset() {
+            if (confirm("Azzerare solo il cronometro?")) send('timer_reset');
         }
     </script>
 </body>
